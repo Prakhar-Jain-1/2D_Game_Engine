@@ -12,6 +12,7 @@ set(SRC
     src/Texture.cpp
     src/Scene.cpp
     src/GameObject.cpp
+    src/ResourceManager.cpp
 )
 
 add_executable(SimpleEngine ${SRC})
