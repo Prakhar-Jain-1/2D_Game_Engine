@@ -1,4 +1,6 @@
 #pragma once
+#include "TileMap.hpp"
+#include "MapLoader.hpp"
 #include <SFML/Graphics.hpp>
 
 class Engine {
@@ -13,4 +15,6 @@ private:
 
     sf::RenderWindow window;
     sf::Clock clock;
+    sf::Texture tileset;
+    TileMap tileMap;
 };
