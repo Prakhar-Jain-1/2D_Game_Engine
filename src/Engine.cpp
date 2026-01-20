@@ -1,8 +1,18 @@
 #include "Engine.hpp"
 
 Engine::Engine()
-    : window(sf::VideoMode(800, 600), "Tile Engine") {
+    : window(sf::VideoMode(256, 256), "Tile Engine") {
     window.setFramerateLimit(60);
+    tileset.loadFromFile("assets/1 Tiles/FieldsTileset.png");
+    MapData map = loadMap("assets/maps/level1.map");
+
+    tileMap.load(
+        tileset,
+        {32, 32},
+        map.tiles,
+        map.width,
+        map.height
+    );
 }
 
 void Engine::run() {
@@ -28,5 +38,6 @@ void Engine::update(float) {
 
 void Engine::render() {
     window.clear(sf::Color::Black);
+    window.draw(tileMap);
     window.display();
 }
