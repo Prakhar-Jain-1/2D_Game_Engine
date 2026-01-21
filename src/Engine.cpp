@@ -3,6 +3,7 @@
 Engine::Engine()
     : window(sf::VideoMode(256, 256), "Tile Engine") {
     window.setFramerateLimit(60);
+    camera = window.getDefaultView();
     tileset.loadFromFile("assets/1 Tiles/FieldsTileset.png");
     MapData map = loadMap("assets/maps/level1.map");
 
@@ -32,12 +33,16 @@ void Engine::processEvents() {
     }
 }
 
-void Engine::update(float) {
-    // Game logic later
+void Engine::update(float dt) {
+    player.update(dt);
+
+    camera.setCenter(player.getPosition());
+    window.setView(camera);
 }
 
 void Engine::render() {
     window.clear(sf::Color::Black);
     window.draw(tileMap);
+    player.draw(window);
     window.display();
 }
