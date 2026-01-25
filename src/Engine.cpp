@@ -1,11 +1,11 @@
 #include "Engine.hpp"
 
 Engine::Engine()
-    : window(sf::VideoMode(256, 256), "Tile Engine") {
+    : window(sf::VideoMode(1024, 1024), "Tile Engine") {
     window.setFramerateLimit(60);
     camera = window.getDefaultView();
     tileset.loadFromFile("assets/1 Tiles/FieldsTileset.png");
-    MapData map = loadMap("assets/maps/level1.map");
+    MapData map = loadMap("assets/maps/leveltest.map");
 
     tileMap.load(
         tileset,
