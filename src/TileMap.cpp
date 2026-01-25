@@ -2,17 +2,19 @@
 
 bool TileMap::load(const sf::Texture& tileset,
                    sf::Vector2u tileSize,
-                   const std::vector<int>& tiles,
-                   unsigned width,
-                   unsigned height) {
+                   const std::vector<sf::Vector2i>& tiles,
+                   unsigned w,
+                   unsigned h) {
     texture = &tileset;
+    width = w;
+    height = h;
     vertices.setPrimitiveType(sf::Quads);
     vertices.resize(width * height * 4);
-
+    tileTypes.resize(width * height);
     for (unsigned i = 0; i < width; ++i) {
         for (unsigned j = 0; j < height; ++j) {
-            int tileNumber = tiles[i + j * width];
-
+            int tileNumber = tiles[i + j * width].x;
+            tileTypes[i + j * width] = static_cast<TileType>(tiles[i + j * width].y);
             int tu = tileNumber % (tileset.getSize().x / tileSize.x);
             int tv = tileNumber / (tileset.getSize().x / tileSize.x);
 
@@ -31,6 +33,31 @@ bool TileMap::load(const sf::Texture& tileset,
     }
     return true;
 }
+
+
+bool TileMap::canTraverse(sf::Vector2i currTile, sf::Vector2i targetTile) const {
+    if(targetTile.x < 0 || targetTile.x >= static_cast<int>(width) ||
+       targetTile.y < 0 || targetTile.y >= static_cast<int>(height)) {
+        return false;
+    }
+    int CurrTileNumber = currTile.x + currTile.y * width;
+    int TargetTileNumber = targetTile.x + targetTile.y * width;
+    if (tileTypes[TargetTileNumber] == WALL){
+        return false;
+    }
+    if(tileTypes[TargetTileNumber] == EMPTY){
+        return false;
+    }
+    if (tileTypes[TargetTileNumber] == WATER){
+        return tileTypes[CurrTileNumber] == WATER;
+    }
+    if (tileTypes[CurrTileNumber] == WATER){
+        return false;
+    }
+    return true;
+    
+} 
+
 
 void TileMap::draw(sf::RenderTarget& target,
                    sf::RenderStates states) const {

@@ -9,6 +9,10 @@ Player::Player() {
     texture.loadFromFile("images/red.png");
 
     sprite.setTexture(texture);
+    sf::Vector2u texSize = texture.getSize();
+    float scaleX = tileSize / static_cast<float>(texSize.x);
+    float scaleY = tileSize / static_cast<float>(texSize.y);
+    sprite.setScale(scaleX, scaleY);
 
     tilePos = {2, 2}; // tile (2,2)
     sprite.setPosition(tilePos.x * tileSize,
@@ -16,10 +20,10 @@ Player::Player() {
     targetPos = sprite.getPosition();
 }
 
-void Player::update(float dt) {
+void Player::update(float dt, TileMap& tileMap) {
 
     if (!isMoving) {
-        sf::Vector2i dir(0, 0);
+        sf::Vector2i dir(0, 0); 
 
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::W))
             dir.y = -1;
@@ -31,14 +35,17 @@ void Player::update(float dt) {
             dir.x = 1;
 
         if (dir != sf::Vector2i(0, 0)) {
-            tilePos += dir;
+            isMoving = tileMap.canTraverse(
+                tilePos, tilePos + dir
+            );
+            if (isMoving){
+                tilePos += dir;
 
-            targetPos = {
-                tilePos.x * tileSize,
-                tilePos.y * tileSize
-            };
-
-            isMoving = true;
+                targetPos = {
+                    tilePos.x * tileSize,
+                    tilePos.y * tileSize
+                };
+            }
         }
     }
 

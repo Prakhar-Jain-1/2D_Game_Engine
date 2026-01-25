@@ -34,7 +34,7 @@ void Engine::processEvents() {
 }
 
 void Engine::update(float dt) {
-    player.update(dt);
+    player.update(dt, tileMap);
 
     camera.setCenter(player.getPosition());
     window.setView(camera);

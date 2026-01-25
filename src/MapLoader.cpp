@@ -8,8 +8,11 @@ MapData loadMap(const std::string& path) {
     file >> map.width >> map.height;
     map.tiles.resize(map.width * map.height);
 
-    for (unsigned i = 0; i < map.tiles.size(); ++i)
-        file >> map.tiles[i];
+    for (unsigned i = 0; i < map.tiles.size(); ++i){
+        file >> map.tiles[i].x;
+        file.ignore(1);
+        file >> map.tiles[i].y;
+    }
 
     return map;
 }
