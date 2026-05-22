@@ -13,6 +13,8 @@ private:
     void processEvents();
     void update(float dt);
     void render();
+    void configureCamera(unsigned windowWidth, unsigned windowHeight);
+    void updateCamera();
 
     sf::RenderWindow window;
     sf::Clock clock;

@@ -1,7 +1,14 @@
 #include "Engine.hpp"
+#include <exception>
+#include <iostream>
 
 int main() {
-    Engine engine;
-    engine.run();
-    return 0;
+    try {
+        Engine engine;
+        engine.run();
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "Fatal error: " << error.what() << '\n';
+        return 1;
+    }
 }

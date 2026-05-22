@@ -17,15 +17,20 @@ public:
               unsigned width,
               unsigned height);
     bool canTraverse(sf::Vector2i currTile, sf::Vector2i targetTile) const;
+    sf::Vector2u getMapSize() const;
+    sf::Vector2u getTileSize() const;
+    sf::Vector2f getPixelSize() const;
 
 private:
+    bool containsTile(sf::Vector2i tile) const;
+
     sf::VertexArray vertices;
-    unsigned width;
-    unsigned height;
-    const sf::Texture* texture;
+    unsigned width = 0;
+    unsigned height = 0;
+    sf::Vector2u tileSize = {0, 0};
+    const sf::Texture* texture = nullptr;
     std::vector<TileType> tileTypes;
-    virtual void draw(sf::RenderTarget& target,
-                      sf::RenderStates states) const;
+    void draw(sf::RenderTarget& target,
+              sf::RenderStates states) const override;
 
 };
-

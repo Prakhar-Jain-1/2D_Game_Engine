@@ -9,9 +9,13 @@ public:
     void draw(sf::RenderWindow& window);
 
     sf::Vector2f getPosition() const;
+    sf::Vector2f getCenter() const;
     void setPosition(sf::Vector2f pos);
 
 private:
+    sf::Vector2f tileToWorld(sf::Vector2i tile) const;
+
+    sf::Texture texture;
     sf::Sprite sprite;
 
     sf::Vector2i tilePos;

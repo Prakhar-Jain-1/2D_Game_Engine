@@ -1,2 +1,3 @@
-cd build
-./SimpleEngine
+#!/bin/bash
+cd "$(dirname "$0")"
+./build/SimpleEngine
