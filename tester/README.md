@@ -5,7 +5,7 @@ A standalone graphical tool for creating tile-based levels compatible with C++ S
 
 ## Features
 
-* **Visual Tile Selection:** Select tiles directly from a sliced spritesheet palette.
+* **Visual Tile Selection:** Select tiles from the full `FieldsTile_01.png` through `FieldsTile_64.png` set, with `FieldsTilesetFull.png` as the runtime atlas.
 * **Logic Assignment:** Assign gameplay types to tiles (Grass, Dirt, Water, Wall) for collision handling.
 * **Dynamic Resizing:** Change the map width and height on the fly using a built-in UI dialog.
 * **Visual Overlays:** View collision data with color-coded overlays (Red=Wall, Blue=Water).
@@ -18,7 +18,8 @@ A standalone graphical tool for creating tile-based levels compatible with C++ S
 * **SFML 2.5+** (Graphics, Window, System modules)
 * **Assets:**
     * A font file named `arial.ttf` in the project root (or standard system fonts on Ubuntu).
-    * A tileset image at `../assets/1 Tiles/FieldsTileset.png`.
+    * Individual tile images at `../assets/1 Tiles/FieldsTile_01.png` through `FieldsTile_64.png`.
+    * Runtime atlas image at `../assets/1 Tiles/FieldsTilesetFull.png`.
 
 ### Compilation (Linux/Ubuntu)
 ```bash
@@ -63,6 +64,17 @@ ID,TYPE ID,TYPE ID,TYPE ...
 
 ```
 
+New saves include optional metadata before the dimensions:
+
+```text
+# SimpleEngineMap 2
+tileset assets/1 Tiles/FieldsTilesetFull.png
+tile_size 32 32
+WIDTH HEIGHT
+ID,TYPE ID,TYPE ID,TYPE ...
+
+```
+
 * **ID:** The index of the sprite in the tileset (or -1 for empty).
 * **TYPE:** The logic type (0=Empty, 1=Grass, 2=Dirt, 3=Water, 4=Wall).
 
@@ -80,8 +92,8 @@ Since SFML doesn't have built-in buttons, this class handles the UI elements on 
 
 #### **2. The Palette System (`class TilePalette`)**
 This manages the "Paint Palette" on the right side of the screen.
-* **Loading:** It loads the full `FieldsTileset.png` image.
-* **Slicing:** Instead of storing one big texture, it loops through the image and cuts it into small 32x32 squares (`sf::IntRect`), storing them as individual `TileAsset` objects.
+* **Loading:** It loads the individual `FieldsTile_01.png` through `FieldsTile_64.png` files, falling back to `FieldsTilesetFull.png` if needed.
+* **Slicing:** The fallback spritesheet path cuts the atlas into small 32x32 squares (`sf::IntRect`), storing them as individual `TileAsset` objects.
 * **Scrolling:** It tracks a `scroll` offset variable. When you scroll the mouse wheel, this offset changes, shifting the Y-position of all sprites in the `draw()` loop.
 
 #### **3. The Map Data (`struct MapData`)**
@@ -100,4 +112,3 @@ This acts as the "Controller" for the application.
 #### **5. Saving & Loading**
 * **Saving:** It loops through the `MapData` vector and writes `ID,TYPE` pairs to a text file. If a tile is erased (`ID == -1`), it writes `-1,0`.
 * **Loading:** It reads the Width/Height headers first, resizes the internal map vector to match, and then parses the comma-separated values to restore the visual ID and logic Type.
-

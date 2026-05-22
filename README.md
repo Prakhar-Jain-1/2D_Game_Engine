@@ -5,7 +5,7 @@ A small C++17/SFML 2D engine prototype with a tile-map renderer, map loading, ti
 ## Current Features
 
 - SFML window, update loop, and renderer.
-- Tile maps loaded from plain-text `.map` files.
+- Tile maps loaded from plain-text `.map` files with optional tileset metadata.
 - Tile logic types for empty, grass, dirt, water, and wall tiles.
 - Grid-based player movement with `WASD` or arrow keys.
 - Collision checks against map bounds and tile types.
@@ -35,8 +35,9 @@ From the repo root:
 
 The runtime expects these paths to exist relative to the repo root:
 
-- `assets/1 Tiles/FieldsTileset.png`
-- `assets/maps/leveltest.map`
+- `assets/1 Tiles/FieldsTilesetFull.png`
+- `assets/1 Tiles/FieldsTile_01.png` through `FieldsTile_64.png` for the editor palette
+- `assets/maps/level1.map`
 - `images/red.png`
 
 ## Controls
@@ -49,12 +50,15 @@ The runtime expects these paths to exist relative to the repo root:
 Map files are plain text:
 
 ```text
+tileset assets/1 Tiles/FieldsTilesetFull.png
+tile_size 32 32
 WIDTH HEIGHT
 ID,TYPE ID,TYPE ID,TYPE ...
 ```
 
 - `ID` is the tile index in the tileset, or `-1` for an empty visual tile.
 - `TYPE` is the gameplay type: `0=Empty`, `1=Grass`, `2=Dirt`, `3=Water`, `4=Wall`.
+- Older maps without `tileset` and `tile_size` lines still load; they default to `assets/1 Tiles/FieldsTilesetFull.png` and `32x32` tiles.
 
 ## Map Editor
 

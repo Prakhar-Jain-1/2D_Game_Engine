@@ -7,7 +7,6 @@ namespace {
 constexpr unsigned WindowWidth = 1024;
 constexpr unsigned WindowHeight = 1024;
 constexpr float CameraWorldHeight = 512.f;
-const char* TilesetPath = "assets/1 Tiles/FieldsTileset.png";
 const char* MapPath = "assets/maps/level1.map";
 
 float clampCameraAxis(float target, float viewSize, float worldSize) {
@@ -27,15 +26,16 @@ Engine::Engine()
     : window(sf::VideoMode(WindowWidth, WindowHeight), "Tile Engine") {
     window.setFramerateLimit(60);
 
-    if (!tileset.loadFromFile(TilesetPath)) {
-        throw std::runtime_error(std::string("Could not load tileset: ") + TilesetPath);
-    }
-
     MapData map = loadMap(MapPath);
+
+    if (!tileset.loadFromFile(map.tilesetPath)) {
+        throw std::runtime_error("Could not load tileset: " + map.tilesetPath);
+    }
+    tileset.setSmooth(false);
 
     if (!tileMap.load(
         tileset,
-        {32, 32},
+        map.tileSize,
         map.tiles,
         map.width,
         map.height

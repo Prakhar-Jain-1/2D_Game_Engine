@@ -5,11 +5,19 @@
 #include <fstream>
 #include <algorithm>
 #include <cmath>
+#include <exception>
+#include <iomanip>
+#include <sstream>
+#include <utility>
 
 // ==========================
 // Constants & Enums
 // ==========================
 const int TILE_SIZE = 32;
+const char* FIELD_TILE_DIR = "../assets/1 Tiles";
+const char* EDITOR_FULL_TILESET_PATH = "../assets/1 Tiles/FieldsTilesetFull.png";
+const char* ENGINE_FULL_TILESET_PATH = "assets/1 Tiles/FieldsTilesetFull.png";
+const char* EDITOR_MAP_PATH = "../assets/maps/level1.map";
 
 enum TileType {
     EMPTY = 0,
@@ -37,6 +45,33 @@ struct TileAsset {
     int id;
     sf::Texture texture;
 };
+
+std::string trim(const std::string& value) {
+    const std::string whitespace = " \t\r\n";
+    const std::size_t begin = value.find_first_not_of(whitespace);
+    if (begin == std::string::npos) {
+        return "";
+    }
+
+    const std::size_t end = value.find_last_not_of(whitespace);
+    return value.substr(begin, end - begin + 1);
+}
+
+bool parseTileToken(const std::string& token, int& id, int& type) {
+    const std::size_t separator = token.find(',');
+    if (separator == std::string::npos) {
+        return false;
+    }
+
+    try {
+        id = std::stoi(token.substr(0, separator));
+        type = std::stoi(token.substr(separator + 1));
+    } catch (const std::exception&) {
+        return false;
+    }
+
+    return type >= EMPTY && type <= WALL;
+}
 
 // ==========================
 // Button Class for UI
@@ -82,6 +117,31 @@ private:
 // ==========================
 class TilePalette {
 public:
+    bool loadFromFieldTiles(const std::string& directory, unsigned tileSize) {
+        tiles.clear();
+
+        for (int i = 1; i <= 64; ++i) {
+            std::ostringstream filename;
+            filename << directory << "/FieldsTile_" << std::setw(2) << std::setfill('0') << i << ".png";
+
+            TileAsset tile;
+            tile.id = i - 1;
+
+            if (!tile.texture.loadFromFile(filename.str())) {
+                std::cout << "[ERROR] Failed to load field tile: " << filename.str() << "\n";
+                tiles.clear();
+                selectedIndex = -1;
+                return false;
+            }
+
+            tile.texture.setSmooth(false);
+            tiles.push_back(std::move(tile));
+        }
+
+        selectedIndex = tiles.empty() ? -1 : 0;
+        return !tiles.empty();
+    }
+
     bool loadFromSheet(const std::string& sheetPath, unsigned tileSize) {
         tiles.clear();
         sf::Image sheetImage;
@@ -101,6 +161,7 @@ public:
                 TileAsset t;
                 t.id = count++;
                 t.texture.loadFromImage(sheetImage, sf::IntRect(x * tileSize, y * tileSize, tileSize, tileSize));
+                t.texture.setSmooth(false);
                 tiles.push_back(std::move(t));
             }
         }
@@ -178,7 +239,7 @@ public:
         scroll += dy;
         if (scroll < 0.f) scroll = 0.f;
         // Limit scroll (simplified)
-        float maxScroll = (tiles.size() / cols) * (size + pad) - 300.f;
+        float maxScroll = ((tiles.size() + cols - 1) / cols) * (size + pad) - 300.f;
         if (maxScroll < 0) maxScroll = 0;
         if (scroll > maxScroll) scroll = maxScroll;
     }
@@ -297,8 +358,8 @@ public:
 
         // --- Shortcuts ---
         if (e.type == sf::Event::KeyPressed) {
-            if (e.key.code == sf::Keyboard::S) saveToFile("../assets/maps/level1.map"); 
-            if (e.key.code == sf::Keyboard::L) loadFromFile("../assets/maps/level1.map");
+            if (e.key.code == sf::Keyboard::S) saveToFile(EDITOR_MAP_PATH);
+            if (e.key.code == sf::Keyboard::L) loadFromFile(EDITOR_MAP_PATH);
             if (e.key.code == sf::Keyboard::C) {
                 map.init(map.width, map.height);
                 
@@ -668,6 +729,9 @@ private:
     void saveToFile(const std::string& filename) {
         std::ofstream out(filename);
         if (!out) return;
+        out << "# SimpleEngineMap 2\n";
+        out << "tileset " << ENGINE_FULL_TILESET_PATH << "\n";
+        out << "tile_size " << tileSize << " " << tileSize << "\n";
         out << map.width << " " << map.height << "\n";
         for (unsigned y = 0; y < map.height; ++y) {
             for (unsigned x = 0; x < map.width; ++x) {
@@ -684,15 +748,77 @@ private:
     void loadFromFile(const std::string& filename) {
         std::ifstream in(filename);
         if (!in) return;
-        unsigned w, h;
-        in >> w >> h;
-        map.init(w, h);
-        for (unsigned i = 0; i < map.tiles.size(); ++i) {
-            int id, type;
-            in >> id; in.ignore(1); in >> type;
-            map.tiles[i].id = id;
-            map.tiles[i].type = (id == -1) ? 0 : type;
+
+        unsigned w = 0;
+        unsigned h = 0;
+        bool foundDimensions = false;
+        std::vector<std::string> tileLines;
+        std::string line;
+
+        while (std::getline(in, line)) {
+            line = trim(line);
+            if (line.empty() || line[0] == '#') {
+                continue;
+            }
+
+            if (!foundDimensions && line.rfind("tileset ", 0) == 0) {
+                continue;
+            }
+
+            if (!foundDimensions && line.rfind("tile_size ", 0) == 0) {
+                continue;
+            }
+
+            if (!foundDimensions) {
+                std::istringstream dimensions(line);
+                if (!(dimensions >> w >> h) || w == 0 || h == 0) {
+                    std::cout << "[ERROR] Invalid map dimensions in " << filename << "\n";
+                    return;
+                }
+                foundDimensions = true;
+            } else {
+                tileLines.push_back(line);
+            }
         }
+
+        if (!foundDimensions) {
+            std::cout << "[ERROR] Missing map dimensions in " << filename << "\n";
+            return;
+        }
+
+        MapData loadedMap;
+        loadedMap.init(w, h);
+        std::size_t tileIndex = 0;
+
+        for (const std::string& tileLine : tileLines) {
+            std::istringstream input(tileLine);
+            std::string token;
+
+            while (input >> token) {
+                if (tileIndex >= loadedMap.tiles.size()) {
+                    std::cout << "[ERROR] Too many tile entries in " << filename << "\n";
+                    return;
+                }
+
+                int id = -1;
+                int type = EMPTY;
+                if (!parseTileToken(token, id, type)) {
+                    std::cout << "[ERROR] Invalid tile entry in " << filename << "\n";
+                    return;
+                }
+
+                loadedMap.tiles[tileIndex].id = id;
+                loadedMap.tiles[tileIndex].type = (id == -1) ? EMPTY : type;
+                ++tileIndex;
+            }
+        }
+
+        if (tileIndex != loadedMap.tiles.size()) {
+            std::cout << "[ERROR] Expected " << loadedMap.tiles.size() << " tiles but found " << tileIndex << " in " << filename << "\n";
+            return;
+        }
+
+        map = std::move(loadedMap);
         std::cout << "Loaded " << filename << "\n";
     }
 };
@@ -705,13 +831,14 @@ int main() {
     const unsigned WINDOW_H = 700;
     const unsigned TILE_SIZE = 32;
     // Map editor area takes up 75% of screen, UI takes rest
-    const float PALETTE_START_X = 800.f; 
+    const float PALETTE_START_X = 800.f;
 
     sf::RenderWindow window(sf::VideoMode(WINDOW_W, WINDOW_H), "SFML Map Editor");
     window.setFramerateLimit(60);
 
     TilePalette palette;
-    if (!palette.loadFromSheet("../assets/1 Tiles/FieldsTileset.png", TILE_SIZE)) {
+    if (!palette.loadFromFieldTiles(FIELD_TILE_DIR, TILE_SIZE) &&
+        !palette.loadFromSheet(EDITOR_FULL_TILESET_PATH, TILE_SIZE)) {
         std::cout << "Warning: Tileset not found.\n";
     }
     // Setup Palette Layout
